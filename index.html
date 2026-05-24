@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Khảo Thí Quốc Gia Siêu Cấp - Môn Lịch Sử</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1f2937;
+            --light: #f3f4f6;
+            --border: #e5e7eb;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            border: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+            color: var(--dark);
+            line-height: 1.5;
+        }
+
+        /* Top Bar */
+        .navbar {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px 24px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        .navbar h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+        
+        .timer-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .timer-badge {
+            background-color: var(--danger);
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 18px;
+            box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            position: fixed;
+            top: 53px;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background-color: rgba(255,255,255,0.2);
+            z-index: 999;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--success);
+            transition: width 0.3s ease;
+        }
+
+        /* Layout */
+        .main-container {
+            max-width: 1300px;
+            margin: 85px auto 40px auto;
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 24px;
+            padding: 0 20px;
+        }
+
+        /* Questions Board */
+        .content-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Dashboard Kết quả */
+        .dashboard-box {
+            display: none;
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border-left: 8px solid var(--success);
+        }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .stat-card {
+            background: var(--light);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-val { font-size: 24px; font-weight: 800; color: var(--primary); }
+        .stat-lbl { font-size: 12px; color: #6b7280; font-weight: 600; }
+
+        /* Question Cards */
+        .q-card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            border: 1px solid var(--border);
+            scroll-margin-top: 80px;
+        }
+        .q-meta {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary-light);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .q-text { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #111827; }
+
+        /* Kiểu Trắc nghiệm 4 lựa chọn */
+        .options-list { display: flex; flex-direction: column; gap: 10px; }
+        .option-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: all 0.2s;
+        }
+        .option-item:hover { border-color: var(--primary-light); background-color: #fbfcfe; }
+        .option-item input { margin-right: 12px; transform: scale(1.2); accent-color: var(--primary); }
+
+        /* Kiểu Đúng/Sai (Định dạng mới của Bộ) */
+        .tf-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .tf-table th { background: var(--light); padding: 10px; text-align: left; font-size: 14px; }
+        .tf-table td { padding: 12px 10px; border-bottom: 1px solid var(--border); font-size: 14.5px; }
+        .tf-btn-group { display: flex; gap: 8px; }
+        .tf-btn {
+            padding: 6px 16px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: white;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tf-btn.selected-true { background-color: #d1fae5; border-color: var(--success); color: #065f46; }
+        .tf-btn.selected-false { background-color: #fee2e2; border-color: var(--danger); color: #991b1b; }
+
+        /* Hộp Giải Thích */
+        .explain-panel {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #fffbeb;
+            border-left: 4px solid var(--warning);
+            border-radius: 4px;
+            font-size: 14px;
+            color: #92400e;
+        }
+
+        /* Sidebar điều hướng */
+        .sidebar { position: sticky; top: 85px; height: fit-content; display: flex; flex-direction: column; gap: 20px; }
+        .side-box { background: white; padding: 20px; border-radius: 14px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); border: 1px solid var(--border); }
+        .side-box h3 { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: var(--primary); border-bottom: 2px solid var(--light); padding-bottom: 6px; }
+        
+        .filter-tabs { display: flex; gap: 5px; margin-bottom: 15px; }
+        .filter-btn { padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 4px; background: var(--light); cursor: pointer; }
+        .filter-btn.active { background: var(--primary); color: white; }
+
+        .grid-map { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .grid-node {
+            height: 38px; display: flex; justify-content: center; align-items: center;
+            border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; font-size: 13px;
+            text-decoration: none; color: #475569; transition: all 0.2s; background: white;
+        }
+        .grid-node.filled { background-color: var(--primary-light); border-color: var(--primary-light); color: white; }
+
+        .action-submit {
+            width: 100%; background: var(--success); color: white; padding: 14px; font-size: 16px;
+            font-weight: 700; border-radius: 10px; cursor: pointer; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+            transition: all 0.2s;
+        }
+        .action-submit:hover { background: #059669; transform: translateY(-1px); }
+
+        /* Lớp hiệu quả màu sắc đáp án sau khi chấm */
+        .opt-correct { background-color: #d1fae5 !important; border-color: var(--success) !important; color: #065f46; font-weight: 600; }
+        .opt-wrong { background-color: #fee2e2 !important; border-color: var(--danger) !important; color: #991b1b; }
+        .tf-correct { background-color: #d1fae5 !important; border: 2px solid var(--success) !important; color: #065f46 !important; }
+        .tf-wrong { background-color: #fee2e2 !important; border: 2px solid var(--danger) !important; color: #991b1b !important; }
+
+        @media (max-width: 960px) {
+            .main-container { grid-template-columns: 1fr; }
+            .sidebar { position: static; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <div class="navbar">
+        <h1>HỆ THỐNG KHẢO THÍ CHUẨN ĐỔI MỚI - MÔN LỊCH SỬ</h1>
+        <div class="timer-container">
+            <span style="font-weight:600; font-size:14px;">THỜI GIAN CÒN LẠI:</span>
+            <div class="timer-badge" id="timerNode">50:00</div>
+        </div>
+    </div>
+    <div class="progress-container"><div class="progress-bar" id="progressBar"></div></div>
+
+    <!-- Main Dynamic Workspace -->
+    <div class="main-container">
+        
+        <!-- Cột trái: Đề thi và Hộp điểm số -->
+        <div class="content-area">
+            <div class="dashboard-box" id="dashboard">
+                <h2 style="color: var(--success)">★ KẾT QUẢ KIỂM TRA CHI TIẾT ★</h2>
+                <div id="evaluationComment" style="margin-top:5px; font-weight:600; color:#4b5563;"></div>
+                <div class="dashboard-grid">
+                    <div class="stat-card"><div class="stat-val" id="resScore">0.0</div><div class="stat-lbl">TỔNG ĐIỂM SỐ</div></div>
+                    <div class="stat-card"><div class="stat-val" id="resCorrect">0</div><div class="stat-lbl">SỐ CÂU ĐÚNG</div></div>
+                    <div class="stat-card"><div class="stat-val" id="resWrong">0</div><div class="stat-lbl">SỐ CÂU SAI</div></div>
+                    <div class="stat-card"><div class="stat-val" id="resBlank">0</div><div class="stat-lbl">CHƯA LÀM</div></div>
+                </div>
+            </div>
+
+            <div id="questionsWrapper"></div>
+        </div>
+
+        <!-- Cột phải: Menu Quản lý bài thi -->
+        <div class="sidebar">
+            <div class="side-box">
+                <h3>TIẾN ĐỘ BÀI THI</h3>
+                <div class="filter-tabs">
+                    <div class="filter-btn active" onclick="filterGrid('all', this)">Tất cả</div>
+                    <div class="filter-btn" onclick="filterGrid('done', this)">Đã làm</div>
+                    <div class="filter-btn" onclick="filterGrid('todo', this)">Chưa làm</div>
+                </div>
+                <div class="grid-map" id="gridMap"></div>
+                <button type="button" class="action-submit" style="margin-top:20px;" onclick="gradeExamEngine()">NỘP BÀI THI</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // NGÂN HÀNG DỮ LIỆU ĐỘNG: 36 CÂU TRẮC NGHIỆM + 4 CÂU ĐÚNG SAI (TỔNG CỘNG 40 CÂU THI PHÂN HÓA CAO)
+        const database = [
+            // [Phần I: 36 câu trắc nghiệm đơn]
+            { id: 1, type: "single", meta: "Nhận biết", q: "Sau Chiến tranh thế giới thứ hai, trung tâm kinh tế - tài chính duy nhất của thế giới là quốc gia nào?", ops: {A:"Liên Xô", B:"Mỹ", C:"Nhật Bản", D:"Tây Đức"}, ans: "B", exp: "Sau năm 1945, nhờ thu lợi từ chiến tranh, Mỹ nắm giữ 3/4 dự trữ vàng thế giới, trở thành trung tâm kinh tế - tài chính duy nhất." },
+            { id: 2, type: "single", meta: "Nhận biết", q: "Hội nghị lạt-ta (2/1945) diễn ra khi Cuộc chiến tranh thế giới thứ hai đang ở giai đoạn nào?", ops: {A:"Bùng nổ dữ dội", B:"Bước sang giai đoạn đảo chiều", C:"Sắp sửa kết thúc", D:"Đã hoàn toàn chấm dứt"}, ans: "C", exp: "Hội nghị diễn ra từ ngày 4 đến 11/2/1945, lúc cuộc chiến sắp kết thúc nhằm phân chia lại trật tự thế giới." },
+            { id: 3, type: "single", meta: "Thông hiểu", q: "Mục tiêu tối cao của tổ chức Liên hợp quốc được nêu rõ trong Hiến chương là gì?", ops: {A:"Phát triển mối quan hệ hợp tác quốc tế", B:"Duy trì hòa bình và an ninh thế giới", C:"Giải quyết các tranh chấp bằng ngoại giao", D:"Thúc đẩy bình đẳng chủ quyền giữa các nước"}, ans: "B", exp: "Mục tiêu hàng đầu và cốt lõi nhất của Liên hợp quốc là duy trì nền hòa bình và an ninh toàn cầu." },
+            { id: 4, type: "single", meta: "Nhận biết", q: "Năm 1960, lịch sử ghi nhận là 'Năm châu Phi' bởi vì lý do nào sau đây?", ops: {A:"Tất cả các nước châu Phi đều giành độc lập", B:"Có 17 quốc gia ở châu Phi giành được độc lập", C:"Hệ thống thuộc địa của Pháp tan rã hoàn toàn", D:"Nam Phi xóa bỏ thành công chế độ phân biệt chủng tộc"}, ans: "B", exp: "Năm 1960 có tới 17 quốc gia châu Phi tuyên bố giành độc lập, đánh dấu sự sụp đổ mảng lớn thuộc địa." },
+            { id: 5, type: "single", meta: "Thông hiểu", q: "Sự kiện nào đánh dấu sự chấm dứt hoàn toàn của hệ thống thuộc địa chủ nghĩa thực dân cũ ở châu Phi?", ops: {A:"Lãnh thổ Tây Nam Phi giành độc lập (1990)", B:"Cuộc đấu tranh của nhân dân Ăng-gô-la thắng lợi (1975)", C:"Binh biến yêu nước của sĩ quan Ai Cập (1952)", D:"Hiến pháp Nam Phi chính thức xóa bỏ chế độ Apartheid (1993)"}, ans: "A", exp: "Sự kiện Cộng hòa Na-mi-bi-a (Tây Nam Phi) giành độc lập năm 1990 đánh dấu mốc sụp đổ hoàn toàn của chủ nghĩa thực dân cũ." },
+            { id: 6, type: "single", meta: "Nhận biết", q: "Sự kiện lịch sử nào mở đầu cho việc biến Trung Quốc từ một quốc gia phong kiến độc lập thành nước nửa thuộc địa nửa phong kiến?", ops: {A:"Cuộc chiến tranh thuốc phiện (1840-1842)", B:"Cuộc Cách mạng Tân Hợi (1911)", C:"Phong trào Nghĩa Hòa Đoàn bùng nổ (1900)", D:"Đảng Cộng sản Trung Quốc thành lập (1921)"}, ans: "A", exp: "Chiến tranh thuốc phiện do thực dân Anh phát động buộc nhà Thanh ký Hiệp ước Nam Kinh mở đầu thời kỳ thuộc địa." },
+            { id: 7, type: "single", meta: "Nhận biết", q: "Chính sách kinh tế mới (NEP) được Đảng Bôn-sê-vích Nga thực hiện năm 1921 bắt đầu từ ngành nào?", ops: {A:"Công nghiệp nặng", B:"Nông nghiệp", C:"Giao thông vận tải", D:"Ngoại thương"}, ans: "B", exp: "NEP mở đầu bằng việc thay thế chế độ trưng thu lương thực thừa bằng thuế lương thực ổn định trong nông nghiệp." },
+            { id: 8, type: "single", meta: "Thông hiểu", q: "Nội dung nào không phải là nguyên nhân thúc đẩy sự phát triển kinh tế của Mỹ sau Chiến tranh thế giới thứ hai?", ops: {A:"Áp dụng thành tựu cách mạng khoa học kỹ thuật", B:"Lãnh thổ rộng lớn, tài nguyên thiên nhiên phong phú", C:"Chi phí quân sự thấp, không phải đầu tư quốc phòng", D:"Nhà nước điều tiết nền kinh tế linh hoạt và hiệu quả"}, ans: "C", exp: "Mỹ chi phí cực kỳ lớn cho quân sự và các căn cứ quân sự trên thế giới, nên phương án C là sai thực tế." },
+            { id: 9, type: "single", meta: "Nhận biết", q: "Liên minh châu Âu (EU) được đổi tên từ tổ chức nào sau đây kể từ tháng 11/1993?", ops: {A:"Cộng đồng kinh tế châu Âu (EEC)", B:"Cộng đồng châu Âu (EC)", C:"Liên minh Than - Thép châu Âu", D:"Cộng đồng năng lượng nguyên tử châu Âu"}, ans: "B", exp: "Với hiệp ước Maastricht, Cộng đồng châu Âu (EC) chính thức đổi tên thành Liên minh châu Âu (EU)." },
+            { id: 10, type: "single", meta: "Thông hiểu", q: "Yếu tố khách quan nào giúp các nước Tây Âu phục hồi kinh tế nhanh chóng sau thế chiến thứ hai?", ops: {A:"Viện trợ kinh tế của Mỹ qua Kế hoạch Mác-san", B:"Nguồn nguyên liệu giá rẻ chiết xuất từ thuộc địa", C:"Liên minh kinh tế chặt chẽ với các nước Đông Âu", D:"Sự điều tiết vĩ mô từ Ngân hàng Thế giới"}, ans: "A", exp: "Kế hoạch phục hưng của Mỹ (Marshall Plan) đã rót 17 tỷ USD giúp Tây Âu khôi phục thần tốc nền kinh tế kiệt quệ." },
+            { id: 11, type: "single", meta: "Nhận biết", q: "Cuộc khai thác thuộc địa lần thứ hai của thực dân Pháp ở Đông Dương (1919 - 1929) tập trung đầu tư nhiều nhất vào nông nghiệp đồn điền cây gì?", ops: {A:"Cây cà phê", B:"Cây lúa nước", C:"Cây cao su", D:"Cây hồ tiêu"}, ans: "C", exp: "Pháp tập trung mạnh nhất vào đồn điền cao su do thị trường ô tô thế giới giai đoạn này tăng trưởng cực nóng." },
+            { id: 12, type: "single", meta: "Thông hiểu", q: "Giai cấp nào mới được hình thành ở Việt Nam dưới tác động của cuộc khai thác thuộc địa lần thứ hai?", ops: {A:"Công nhân và nông dân", B:"Tư sản và tiểu tư sản", C:"Địa chủ phong kiến", D:"Sĩ phu Nho học tân tiến"}, ans: "B", exp: "Tư sản và tiểu tư sản là hai giai cấp mới hoàn toàn sinh ra từ làn sóng đầu tư đô thị hóa lần thứ 2 của Pháp." },
+            { id: 13, type: "single", meta: "Nhận biết", q: "Tờ báo nào là cơ quan ngôn luận chính thức của cơ chức Hội Việt Nam Cách mạng Thanh niên do Nguyễn Ái Quốc sáng lập (1925)?", ops: {A:"Báo Nhành Lúa", B:"Báo Thanh Niên", C:"Báo Búa Liềm", D:"Báo Tiền Phong"}, ans: "B", exp: "Nguyễn Ái Quốc sáng lập tuần báo Thanh Niên tại Quảng Châu vào ngày 21/6/1925." },
+            { id: 14, type: "single", meta: "Thông hiểu", q: "Sự kiện nào đánh dấu giai cấp công nhân Việt Nam hoàn toàn bước vào đấu tranh tự giác?", ops: {A:"Cuộc bãi công của thợ máy Ba Son (8/1925)", B:"Đảng Cộng sản Việt Nam thành lập (1930)", C:"Phong trào xô viết Nghệ Tĩnh (1930-1931)", D:"Thành lập tổ chức Tâm Tâm xã"}, ans: "B", exp: "Đảng ra đời chứng tỏ giai cấp công nhân đã có lý luận dẫn đường và tổ chức thống nhất, bước hẳn sang đấu tranh tự giác." },
+            { id: 15, type: "single", meta: "Nhận biết", q: "Cơ quan xuất bản cuốn sách 'Đường Kách mệnh' của Nguyễn Ái Quốc năm 1927 là tổ chức nào?", ops: {A:"Hội Việt Nam Cách mạng Thanh niên", B:"Việt Nam Quốc dân đảng", C:"Đông Dương Cộng sản đảng", D:"Hội Liên hiệp thuộc địa"}, ans: "A", exp: "Đường Kách mệnh tập hợp các bài giảng của Nguyễn Ái Quốc tại các khóa huấn luyện chính trị của Hội VNCM Thanh niên." },
+            { id: 16, type: "single", meta: "Thông hiểu", q: "Khẩu hiệu chiến lược của phong trào cách mạng 1930 - 1931 ở Việt Nam là gì?", ops: {A:"'Độc lập dân tộc' và 'Ruộng đất dân cày'", B:"'Tịch thu ruộng đất của thực dân Pháp chống đói'", C:"'Phá kho thóc giải quyết nạn đói trước mắt'", D:"'Thành lập chính phủ liên hiệp lâm thời'"}, ans: "A", exp: "Phong trào 30-31 giải quyết song song hai mâu thuẫn cơ bản qua khẩu hiệu chiến lược: Độc lập dân tộc và Ruộng đất dân cày." },
+            { id: 17, type: "single", meta: "Nhận biết", q: "Hình thức chính quyền được thành lập ở các thôn xã tại Nghệ An và Hà Tĩnh trong phong trào 1930 - 1931 gọi là gì?", ops: {A:"Chính phủ lâm thời", B:"Ủy ban nhân dân cách mạng", C:"Các Xô viết", D:"Hội đồng kỳ mục"}, ans: "C", exp: "Các Ban chấp hành nông hội xã quản lý mọi mặt đời sống theo kiểu mới, được gọi bằng thuật ngữ 'Xô viết'." },
+            { id: 18, type: "single", meta: "Thông hiểu", q: "Hội nghị BCH Trung ương Đảng Cộng sản Đông Dương (7/1936) chủ trương thành lập mặt trận nhân dân nào?", ops: {A:"Mặt trận Thống nhất Nhân dân Phản đế Đông Dương", B:"Mặt trận Dân chủ Đông Dương", C:"Mặt trận Việt Minh", D:"Mặt trận Liên Việt"}, ans: "A", exp: "Hội nghị tháng 7/1936 thành lập Mặt trận Thống nhất Nhân dân Phản đế Đông Dương (đến năm 1938 đổi thành Mặt trận Dân chủ Đông Dương)." },
+            { id: 19, type: "single", meta: "Nhận biết", q: "Hội nghị Trung ương lần thứ 8 (5/1941) quyết định thành lập tổ chức mặt trận nào sau đây?", ops: {A:"Mặt trận Liên Việt", B:"Mặt trận Việt Minh", C:"Mặt trận Tổ quốc", D:"Mặt trận Phản đế"}, ans: "B", exp: "Hội nghị Trung ương 8 quyết định lập Mặt trận Việt Nam Độc lập Đồng minh, viết tắt là Việt Minh." },
+            { id: 20, type: "single", meta: "Vận dụng", q: "Điểm độc đáo sáng tạo nhất về mặt lực lượng của Cách mạng tháng Tám năm 1945 ở Việt Nam là gì?", ops: {A:"Lực lượng vũ trang giữ vai trò quyết định thắng lợi", B:"Kết hợp chặt chẽ lực lượng chính trị quần chúng và lực lượng vũ trang", C:"Dựa hoàn toàn vào sự chi viện vũ khí từ Đồng Minh", D:"Lực lượng công nhân đô thị tự phát nổi dậy"}, ans: "B", exp: "Lực lượng chính trị quần chúng đóng vai trò quyết định trực tiếp, lực lượng vũ trang xung kích hỗ trợ tạo nên sự kết hợp độc đáo." },
+            { id: 21, type: "single", meta: "Nhận biết", q: "Bản Tuyên ngôn Độc lập do Chủ tịch Hồ Chí Minh đọc tại Quảng trường Ba Đình vào ngày nào?", ops: {A:"19/08/1945", B:"02/09/1945", C:"23/09/1945", D:"10/10/1945"}, ans: "B", exp: "Ngày 2/9/1945, nước Việt Nam Dân chủ Cộng hòa chính thức được khai sinh trước toàn thế giới." },
+            { id: 22, type: "single", meta: "Thông hiểu", q: "Sau Cách mạng tháng Tám, loại giặc nào được coi là nguy hiểm nhất đe dọa trực tiếp nền độc lập?", ops: {A:"Giặc đói", B:"Giặc dốt", C:"Giặc ngoại xâm", D:"Giặc nội phản"}, ans: "C", exp: "Hơn 30 vạn quân ngoại xâm (Tưởng, Anh, Pháp) bao vây là nguy cơ hiểm nghèo nhất đe dọa sinh mệnh quốc gia." },
+            { id: 23, type: "single", meta: "Nhận biết", q: "Để giải quyết nạn mù chữ ngay sau cách mạng, Chủ tịch Hồ Chí Minh đã ký sắc lệnh thành lập cơ quan nào?", ops: {A:"Nha Bình dân học vụ", B:"Bộ Quốc gia Giáo dục", C:"Hội Khuyến học", D:"Ủy ban xóa nạn mù chữ"}, ans: "A", exp: "Sắc lệnh ngày 8/10/1945 lập Nha Bình dân học vụ làm cơ quan chuyên trách diệt giặc dốt." },
+            { id: 24, type: "single", meta: "Nhận biết", q: "Lời kêu gọi Toàn quốc kháng chiến của Chủ tịch Hồ Chí Minh được ban hành vào đêm nào?", ops: {A:"02/09/1945", B:"19/12/1946", C:"20/12/1946", D:"19/12/1947"}, ans: "B", exp: "Đêm 19/12/1946, tiếng súng kháng chiến toàn quốc bùng nổ, Lời kêu gọi kháng chiến được phát đi." },
+            { id: 25, type: "single", meta: "Thông hiểu", q: "Chiến dịch nào trong kháng chiến chống Pháp đã làm xoay chuyển cục diện chiến tranh, chuyển quyền chủ động chiến lược về tay quân đội ta?", ops: {A:"Chiến dịch Việt Bắc 1947", B:"Chiến dịch Biên giới Thu - Đông 1950", C:"Chiến dịch Tây Bắc 1952", D:"Chiến dịch Điện Biên Phủ 1954"}, ans: "B", exp: "Chiến dịch Biên giới 1950 giúp ta khai thông biên giới, giành quyền chủ động chiến lược trên chiến trường chính Bắc Bộ." },
+            { id: 26, type: "single", meta: "Nhận biết", q: "Hiệp định nào ký kết năm 1954 đã công nhận các quyền dân tộc cơ bản của ba nước Đông Dương?", ops: {A:"Hiệp định Sơ bộ", B:"Tạm ước 14/9", C:"Hiệp định Giơ-né-vơ", D:"Hiệp định Pa-ri"}, ans: "C", exp: "Hiệp định Giơ-né-vơ buộc các nước tham gia công nhận độc lập, chủ quyền, thống nhất và toàn vẹn lãnh thổ Việt Nam, Lào, Campuchia." },
+            { id: 27, type: "single", meta: "Nhận biết", q: "Đại hội đại biểu toàn quốc lần thứ III của Đảng (9/1960) xác định cách mạng miền Bắc giữ vai trò gì?", ops: {A:"Quyết định trực tiếp", B:"Quyết định nhất đối với sự phát triển của cách mạng cả nước", C:"Vai trò hỗ trợ tiền tuyến", D:"Vai trò cầu nối quốc tế"}, ans: "B", exp: "Đại hội III xác định miền Bắc là hậu phương giữ vai trò quyết định nhất; miền Nam là tiền tuyến giữ vai trò quyết định trực tiếp." },
+            { id: 28, type: "single", meta: "Thông hiểu", q: "Chiến thuật quân sự cốt lõi của Mỹ sử dụng trong chiến lược 'Chiến tranh đặc biệt' (1961 - 1965) là gì?", ops: {A:"'Tìm và diệt' kết hợp bình định", B:"'Trực thăng vận' và 'Thiết xa vận'", C:"Bộ binh phối hợp không quân tầm xa", D:"Oanh tạc phá hoại bằng pháo pháo hạm"}, ans: "B", exp: "Cơ động bằng máy bay trực thăng và xe bọc thép M113 là xương sống chiến thuật độc quyền của Chiến tranh đặc biệt." },
+            { id: 29, type: "single", meta: "Nhận biết", q: "Cuộc tổng tiến công chiến lược nào của ta đã buộc Mỹ phải thừa nhận sự thất bại hoàn toàn của chiến lược 'Chiến tranh cục bộ'?", ops: {A:"Vạn Tường (1965)", B:"Tết Mậu Thân (1968)", C:"Tiến công chiến lược 1972", D:"Chiến dịch Hồ Chí Minh (1975)"}, ans: "B", exp: "Mậu Thân 1968 giáng đòn bất ngờ buộc Mỹ phải 'phi Mỹ hóa' chiến tranh, ngừng ném bom miền Bắc và chấp nhận ngồi vào bàn đàm phán." },
+            { id: 30, type: "single", meta: "Thông hiểu", q: "Trận 'Điện Biên Phủ trên không' cuối năm 1972 là thắng lợi chống cuộc chiến tranh phá hoại lần thứ mấy của Mỹ?", ops: {A:"Lần thứ nhất", B:"Lần thứ hai", C:"Lần thứ ba", D:"Chiến dịch phong tỏa"}, ans: "B", exp: "Cuộc chiến tranh phá hoại lần 2 diễn ra năm 1972 dưới thời tổng thống Nixon, đỉnh điểm là 12 ngày đêm cuối tháng 12." },
+            { id: 31, type: "single", meta: "Nhận biết", q: "Hiệp định Paris về chấm dứt chiến tranh, lập lại hòa bình ở Việt Nam được ký chính thức vào thời gian nào?", ops: {A:"27/01/1973", B:"30/04/1975", C:"21/07/1954", D:"06/03/1946"}, ans: "A", exp: "Ngày 27/1/1973, Hiệp định Paris được ký kết chính thức tại thủ đô nước Pháp." },
+            { id: 32, type: "single", meta: "Thông hiểu", q: "Chiến dịch mở màn cho Cuộc Tổng tiến công và nổi dậy Xuân năm 1975 là chiến dịch nào?", ops: {A:"Chiến dịch Huế - Đà Nẵng", B:"Chiến dịch Tây Nguyên", C:"Chiến dịch Hồ Chí Minh", D:"Chiến dịch Đường 14 - Phước Long"}, ans: "B", exp: "Trận đánh Buôn Ma Thuột thuộc chiến dịch Tây Nguyên (mở màn ngày 4/3) tạo bước ngoặt chiến lược chuyển từ tiến công sang tổng tiến công." },
+            { id: 33, type: "single", meta: "Nhận biết", q: "Chiến dịch giải phóng Sài Gòn - Gia Định chính thức được Bộ Chính trị đổi tên thành Chiến dịch Hồ Chí Minh vào ngày nào?", ops: {A:"11/03/1975", B:"29/03/1975", C:"16/04/1975", D:"26/04/1975"}, ans: "C", exp: "Ngày 16/4/1975, Bộ Chính trị phê chuẩn đổi tên chiến dịch giải phóng Sài Gòn thành Chiến dịch Hồ Chí Minh." },
+            { id: 34, type: "single", meta: "Thông hiểu", q: "Hội nghị Hiệp thương chính trị thống nhất đất nước giữa hai miền Nam - Bắc được tổ chức tại đâu (11/1975)?", ops: {A:"Hà Nội", B:"Huế", C:"Sài Gòn", D:"Đà Nẵng"}, ans: "C", exp: "Hội nghị hiệp thương họp tại Sài Gòn khẳng định nước Việt Nam là một, dân tộc Việt Nam là một, thống nhất hoàn toàn về mặt nhà nước." },
+            { id: 35, type: "single", meta: "Nhận biết", q: "Đại hội đại biểu toàn quốc lần thứ VI của Đảng (12/1986) đã đề ra đường lối mang tính lịch sử nào?", ops: {A:"Đường lối Kháng chiến chống Mỹ", B:"Đường lối Đổi mới toàn diện đất nước", C:"Kế hoạch phát triển 5 năm xã hội", D:"Đường lối Công nghiệp hóa hiện đại hóa"}, ans: "B", exp: "Đại hội VI (12/1986) mở ra bước ngoặt quyết định đưa đất nước thoát khỏi khủng hoảng kinh tế thông qua đổi mới toàn diện." },
+            { id: 36, type: "single", meta: "Vận dụng", q: "Trọng tâm cốt lõi của đường lối Đổi mới đề ra từ Đại hội VI (12/1986) nằm ở lĩnh vực nào?", ops: {A:"Đổi mới chính trị", B:"Đổi mới kinh tế", C:"Đổi mới văn hóa xã hội", D:"Đổi mới đối ngoại quốc tế"}, ans: "B", exp: "Đảng xác định lấy đổi mới kinh tế làm trọng tâm cốt lõi, đổi mới chính trị thực hiện từng bước vững chắc." },
+
+            // [Phần II: 4 câu đúng sai chuẩn cấu trúc Bộ Giáo Dục]
+            {
+                id: 37, type: "true-false", meta: "Đúng/Sai phân hóa",
+                q: "Câu 37: Đọc đoạn trích tư liệu về sự thành lập Đảng Cộng sản Việt Nam (1930): 'Chính Đảng duy nhất của giai cấp công nhân lập tức nắm quyền lãnh đạo tuyệt đối, thống nhất phong trào dân tộc từ Bắc chí Nam'. Khảo sát tính Đúng/Sai của các mệnh đề sau:",
+                subQuestions: [
+                    { key: "a", text: "Sự ra đời của Đảng chứng tỏ khuynh hướng tư sản dân tộc hoàn toàn bất lực.", correct: "True" },
+                    { key: "b", text: "Đảng ra đời kết thúc triệt để tình trạng chia rẽ cục bộ của các tổ chức cộng sản trong nước.", correct: "True" },
+                    { key: "c", text: "Cương lĩnh chính trị đầu tiên của Đảng xác định nhiệm vụ phong kiến quan trọng hơn nhiệm vụ giải phóng dân tộc.", correct: "False" },
+                    { key: "d", text: "Lực lượng nòng cốt của cách mạng được khẳng định trong cương lĩnh chỉ có công nhân và nông dân.", correct: "False" }
+                ],
+                exp: "Mệnh đề (c) sai vì Cương lĩnh đặt nhiệm vụ giải phóng dân tộc lên hàng đầu. Mệnh đề (d) sai vì ngoài công-nông còn đoàn kết với tiểu tư sản, trung nông, địa chủ yêu nước..."
+            },
+            {
+                id: 38, type: "true-false", meta: "Đúng/Sai phân hóa",
+                q: "Câu 38: Xem xét về mặt chiến lược của Cách mạng tháng Tám năm 1945 và những yếu tố thời cơ lịch sử. Quyết định tính Đúng/Sai của các luận điểm:",
+                subQuestions: [
+                    { key: "a", text: "Thời cơ chín muồi của cách mạng kéo dài từ khi Nhật đầu hàng Đồng Minh đến trước khi quân Đồng Minh vào Đông Dương.", correct: "True" },
+                    { key: "b", text: "Cuộc tổng khởi nghĩa giành thắng lợi nhanh chóng chủ yếu nhờ có sự giúp đỡ vũ khí trực tiếp của quân đội Liên Xô.", correct: "False" },
+                    { key: "c", text: "Sự chuẩn bị chu đáo về lực lượng chính trị, vũ trang suốt 15 năm là yếu tố quyết định cốt lõi.", correct: "True" },
+                    { key: "d", text: "Cách mạng tháng Tám diễn ra tuần tự từ nông thôn cô lập rồi mới bao vây giải phóng thành thị.", correct: "False" }
+                ],
+                exp: "Mệnh đề (b) sai vì ta tự lực giành chính quyền. Mệnh đề (d) sai vì cách mạng thắng lợi đồng lòng, đan xen giữa nông thôn và thành thị."
+            },
+            {
+                id: 39, type: "true-false", meta: "Đúng/Sai phân hóa",
+                q: "Câu 39: Đánh giá cục diện ngoại giao và quân sự giai đoạn đầu sau Cách mạng tháng Tám (1945 - 1946). Nhận định sau đúng hay sai:",
+                subQuestions: [
+                    { key: "a", text: "Chủ trương 'Hòa đại hồng thủy' nhằm mượn tay quân Tưởng để đánh đuổi quân Anh và Pháp.", correct: "False" },
+                    { key: "b", text: "Việc ký Hiệp định Sơ bộ (6/3/1946) chứng tỏ ta nhượng bộ Pháp có nguyên tắc nhằm đuổi quân Tưởng về nước.", correct: "True" },
+                    { key: "c", text: "Tạm ước 14/9/1946 giúp quân dân ta có thêm thời gian quý báu để xây dựng, chuẩn bị lực lượng cho cuộc chiến lâu dài.", correct: "True" },
+                    { key: "d", text: "Bản chất của các văn bản ngoại giao thời kỳ này là sự đầu hàng từng bước của chính quyền non trẻ.", correct: "False" }
+                ],
+                exp: "Mệnh đề (a) sai vì ta hòa Tưởng để tránh đối đầu cùng lúc nhiều kẻ thù. Mệnh đề (d) sai vì đây là sách lược ngoại giao tài tình 'dĩ bất biến ứng vạn biến'."
+            },
+            {
+                id: 40, type: "true-false", meta: "Đúng/Sai phân hóa",
+                q: "Câu 40: Nhận định về ý nghĩa chiến lược của Hiệp định Paris năm 1973 đối với tiến trình Cách mạng miền Nam:",
+                subQuestions: [
+                    { key: "a", text: "Hiệp định đánh dấu quân và dân ta đã hoàn thành trọn vẹn mục tiêu 'Đánh cho Mỹ cút, đánh cho Ngụy nhào'.", correct: "False" },
+                    { key: "b", text: "Văn bản tạo ra sự thay đổi căn bản về so sánh lực lượng có lợi hoàn toàn cho phong trào cách mạng của ta.", correct: "True" },
+                    { key: "c", text: "Mỹ cam kết chấm dứt mọi dính líu quân sự, rút hết quân viễn chinh giúp miền Bắc rảnh tay tập trung cho sản xuất xã hội.", correct: "True" },
+                    { key: "d", text: "Hiệp định Paris là thắng lợi ngoại giao mang tính chất quốc tế lớn nhất từ trước đến nay của dân tộc.", correct: "True" }
+                ],
+                exp: "Mệnh đề (a) sai vì Hiệp định Paris mới hoàn thành chặng đường 'đánh cho Mỹ cút' (rút quân), mục tiêu 'đánh cho Ngụy nhào' phải đến năm 1975 mới đạt được."
+            }
+        ];
+
+        // Lưu trữ kết quả làm bài của học sinh
+        let studentAnswers = {};
+
+        // ENGINE KHỞI TẠO HỆ THỐNG GIAO DIỆN ĐỘNG
+        const wrapper = document.getElementById('questionsWrapper');
+        const mapGrid = document.getElementById('gridMap');
+
+        function initExam() {
+            database.forEach((q, idx) => {
+                // 1. Tạo ô điều hướng bên phải
+                const node = document.createElement('a');
+                node.href = `#q-node-${q.id}`;
+                node.id = `sidebar-node-${q.id}`;
+                node.classList.add('grid-node');
+                node.innerText = q.id;
+                mapGrid.appendChild(node);
+
+                // 2. Tạo thẻ câu hỏi bên trái
+                const card = document.createElement('div');
+                card.classList.add('q-card');
+                card.id = `q-node-${q.id}`;
+                
+                let innerHTML = `<div class="q-meta">${q.meta} (Mã câu: ${q.id})</div>`;
+                innerHTML += `<div class="q-text">${q.q}</div>`;
+
+                if (q.type === "single") {
+                    // Render giao diện trắc nghiệm 4 lựa chọn
+                    innerHTML += `<div class="options-list">`;
+                    for (let key in q.ops) {
+                        innerHTML += `
+                            <label class="option-item" id="lbl-${q.id}-${key}">
+                                <input type="radio" name="select-q-${q.id}" value="${key}" onchange="saveSingleAnswer(${q.id}, '${key}')">
+                                <span><strong>${key}.</strong> ${q.ops[key]}</span>
+                            </label>
+                        `;
+                    }
+                    innerHTML += `</div>`;
+                } else if (q.type === "true-false") {
+                    // Render giao diện Đúng/Sai biểu mẫu Bộ Giáo Dục
+                    innerHTML += `<table class="tf-table">
+                                    <thead><tr><th>Các mệnh đề đề xuất</th><th style="width:130px; text-align:center;">Lựa chọn</th></tr></thead>
+                                    <tbody>`;
+                    q.subQuestions.forEach(sub => {
+                        innerHTML += `
+                            <tr>
+                                <td><strong>${sub.key}.</strong> ${sub.text}</td>
+                                <td>
+                                    <div class="tf-btn-group">
+                                        <button type="button" class="tf-btn" id="btn-tf-${q.id}-${sub.key}-True" onclick="saveTFAnswer(${q.id}, '${sub.key}', 'True')">Đúng</button>
+                                        <button type="button" class="tf-btn" id="btn-tf-${q.id}-${sub.key}-False" onclick="saveTFAnswer(${q.id}, '${sub.key}', 'False')">Sai</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    innerHTML += `</tbody></table>`;
+                }
+
+                innerHTML += `<div class="explain-panel" id="exp-${q.id}">${q.exp}</div>`;
+                card.innerHTML = innerHTML;
+                wrapper.appendChild(card);
+            });
+            updateProgressBar();
+        }
+
+        // LƯU ĐÁP ÁN ĐƠN CÂU HỎI
+        function saveSingleAnswer(qId, val) {
+            studentAnswers[qId] = val;
+            document.getElementById(`sidebar-node-${qId}`).classList.add('filled');
+            updateProgressBar();
+        }
+
+        // LƯU ĐÁP ÁN ĐÚNG SAI
+        function saveTFAnswer(qId, subKey, val) {
+            if (!studentAnswers[qId]) studentAnswers[qId] = {};
+            studentAnswers[qId][subKey] = val;
+
+            // Đổi trạng thái màu nút bấm được chọn
+            const btnTrue = document.getElementById(`btn-tf-${qId}-${subKey}-True`);
+            const btnFalse = document.getElementById(`btn-tf-${qId}-${subKey}-False`);
+            
+            if (val === 'True') {
+                btnTrue.classList.add('selected-true');
+                btnFalse.classList.remove('selected-false');
+            } else {
+                btnFalse.classList.add('selected-false');
+                btnTrue.classList.remove('selected-true');
+            }
+
+            // Kiểm tra xem đã tích đủ 4 ý đúng sai chưa để sáng đèn sơ đồ bên phải
+            const parentQ = database.find(x => x.id === qId);
+            if (Object.keys(studentAnswers[qId]).length === parentQ.subQuestions.length) {
+                document.getElementById(`sidebar-node-${qId}`).classList.add('filled');
+            }
+            updateProgressBar();
+        }
+
+        // ĐO TIẾN ĐỘ LÀM BÀI (%)
+        function updateProgressBar() {
+            const totalQuestions = database.length;
+            const answeredCount = Object.keys(studentAnswers).length;
+            const percent = (answeredCount / totalQuestions) * 100;
+            document.getElementById('progressBar').style.width = `${percent}%`;
+        }
+
+        // BỘ LỌC SEARCH CÂU HỎI SIDEBAR
+        function filterGrid(type, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            database.forEach(q => {
+                const node = document.getElementById(`sidebar-node-${q.id}`);
+                const isAnswered = node.classList.contains('filled');
+                
+                if (type === 'all') node.style.display = 'flex';
+                else if (type === 'done') node.style.display = isAnswered ? 'flex' : 'none';
+                else if (type === 'todo') node.style.display = !isAnswered ? 'flex' : 'none';
+            });
+        }
+
+        // COUNTDOWN TIMER ENGINE (50 PHÚT)
+        let secondsLeft = 50 * 60;
+        const clockNode = document.getElementById('timerNode');
+        const timerInterval = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            clockNode.innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
+            if (secondsLeft <= 0) {
+                clearInterval(timerInterval);
+                alert("Thời gian làm bài đã kết thúc! Hệ thống tự động thu bài.");
+                gradeExamEngine();
+            }
+            secondsLeft--;
+        }, 1000);
+
+        // HỆ THỐNG CHẤM ĐIỂM THÔNG MINH - ĐA DIỆN
+        function gradeExamEngine() {
+            clearInterval(timerInterval);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            let totalScore = 0;
+            let correctCount = 0;
+            let wrongCount = 0;
+            let blankCount = 0;
+
+            database.forEach(q => {
+                const expBox = document.getElementById(`exp-${q.id}`);
+                expBox.style.display = 'block'; // Mở toang hộp giải thích kiến thức
+
+                if (q.type === "single") {
+                    const ansSelected = studentAnswers[q.id];
+                    if (!ansSelected) { blankCount++; }
+                    
+                    for (let key in q.ops) {
+                        const lbl = document.getElementById(`lbl-${q.id}-${key}`);
+                        if (key === q.ans) lbl.classList.add('opt-correct');
+                        if (ansSelected === key && ansSelected !== q.ans) lbl.classList.add('opt-wrong');
+                    }
+                    
+                    if (ansSelected === q.ans) {
+                        correctCount++;
+                        totalScore += 0.25; // Mỗi câu trắc nghiệm đơn 0.25 điểm
+                    } else if (ansSelected) {
+                        wrongCount++;
+                    }
+                } 
+                else if (q.type === "true-false") {
+                    const ansSelectedGroup = studentAnswers[q.id] || {};
+                    let subCorrectCount = 0;
+
+                    if (Object.keys(ansSelectedGroup).length === 0) { blankCount++; }
+
+                    q.subQuestions.forEach(sub => {
+                        const userSubAns = ansSelectedGroup[sub.key];
+                        const btnTrue = document.getElementById(`btn-tf-${q.id}-${sub.key}-True`);
+                        const btnFalse = document.getElementById(`btn-tf-${q.id}-${sub.key}-False`);
+
+                        // Đánh dấu đỏ xanh đáp án đúng của bộ giáo dục
+                        if (sub.correct === 'True') btnTrue.classList.add('tf-correct');
+                        else btnFalse.classList.add('tf-correct');
+
+                        // Đánh dấu đỏ nếu học sinh chọn sai mệnh đề
+                        if (userSubAns && userSubAns !== sub.correct) {
+                            if (userSubAns === 'True') btnTrue.classList.add('tf-wrong');
+                            else btnFalse.classList.add('tf-wrong');
+                        }
+
+                        if (userSubAns === sub.correct) {
+                            subCorrectCount++;
+                        }
+                    });
+
+                    // Tính điểm lũy tiến cho câu hỏi Đúng Sai theo quy chế Bộ:
+                    // Đúng 1 ý: 0.1đ | Đúng 2 ý: 0.25đ | Đúng 3 ý: 0.5đ | Đúng cả 4 ý: 1.0đ
+                    if (subCorrectCount === 1) totalScore += 0.1;
+                    else if (subCorrectCount === 2) totalScore += 0.25;
+                    else if (subCorrectCount === 3) totalScore += 0.5;
+                    else if (subCorrectCount === 4) { totalScore += 1.0; correctCount++; }
+                    
+                    if (subCorrectCount < 4 && Object.keys(ansSelectedGroup).length > 0) {
+                        wrongCount++;
+                    }
+                }
+            });
+
+            // Hiển thị và phân tích phổ điểm thông minh
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('resScore').innerText = totalScore.toFixed(2);
+            document.getElementById('resCorrect').innerText = correctCount;
+            document.getElementById('resWrong').innerText = wrongCount;
+            document.getElementById('resBlank').innerText = blankCount;
+
+            // Tạo lời nhận xét học lực thông minh tự động
+            let comment = "";
+            if (totalScore >= 8.5) comment = "Xuất sắc! Kiến thức lịch sử của bạn cực kỳ sâu sắc, sẵn sàng chinh phục thủ khoa!";
+            else if (totalScore >= 6.5) comment = "Khá tốt! Bạn nắm vững kiến thức cơ bản, hãy đọc kỹ phần giải thích các câu sai để bứt phá điểm 9+.";
+            else comment = "Cần cố gắng thêm! Hãy xem lại chi tiết Lời giải thích của từng câu hỏi phía dưới để hệ thống lại lỗ hổng kiến thức nhé.";
+            document.getElementById('evaluationComment').innerText = `Nhận xét từ hệ thống: ${comment}`;
+
+            // Khóa toàn bộ các điều khiển form đầu vào không cho can thiệp kết quả sau thi
+            document.querySelectorAll('input[type="radio"]').forEach(el => el.disabled = true);
+            document.querySelectorAll('.tf-btn').forEach(el => el.style.pointerEvents = 'none');
+            const subBtn = document.querySelector('.action-submit');
+            subBtn.disabled = true; subBtn.style.background = '#9ca3af'; subBtn.innerText = 'HỆ THỐNG ĐÃ KHÓA & CHẤM ĐIỂM';
+        }
+
+        // Kích hoạt nạp đề thi tự động khi load trang
+        window.onload = initExam;
+    </script>
+</body>
+</html>
